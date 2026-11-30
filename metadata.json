@@ -1,0 +1,6 @@
+{
+  "name": "Material QI Management Suite",
+  "description": "SAP Material Quality Inspection (QI) release generator, weekly MB51 321+/101+ release tracking, and overdue aging inspection dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

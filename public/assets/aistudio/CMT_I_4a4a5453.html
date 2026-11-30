@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Material Quality Inspection (QI) Management Suite</title>
+    <!-- SheetJS Excel Library -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- SQLite (sql.js) WebAssembly -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --success: #059669;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #0f172a;
+            --border: #cbd5e1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 20px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header-banner {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            color: white;
+            padding: 20px 28px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .header-banner h1 {
+            font-size: 22px;
+            font-weight: 700;
+        }
+
+        .header-banner p {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        /* Top Navigation Tabs */
+        .tab-nav {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            background: #e2e8f0;
+            padding: 6px;
+            border-radius: 12px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px 16px;
+            border: none;
+            background: transparent;
+            font-size: 14px;
+            font-weight: 700;
+            color: #475569;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .tab-btn:hover {
+            background: #cbd5e1;
+            color: #1e293b;
+        }
+
+        .tab-btn.active {
+            background: var(--card-bg);
+            color: var(--primary);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .alert-box {
+            display: none;
+            background-color: #fef2f2;
+            border: 1px solid #f87171;
+            color: #991b1b;
+            padding: 12px 18px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 960px) {
+            .grid-3, .grid-2 { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .card-num {
+            width: 26px;
+            height: 26px;
+            background: #dbeafe;
+            color: #1e40af;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 13px;
+            margin-right: 8px;
+        }
+
+        .card-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .upload-area {
+            border: 2px dashed #93c5fd;
+            background-color: #eff6ff;
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .upload-area:hover {
+            background-color: #dbeafe;
+            border-color: #3b82f6;
+        }
+
+        .upload-area input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .upload-icon {
+            font-size: 28px;
+            margin-bottom: 4px;
+        }
+
+        .upload-text {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1d4ed8;
+        }
+
+        .upload-sub {
+            font-size: 11px;
+            color: #64748b;
+        }
+
+        .status-badge {
+            margin-top: 10px;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-align: center;
+            display: inline-block;
+        }
+
+        .badge-wait { background-color: #fef3c7; color: #92400e; }
+        .badge-ok { background-color: #d1fae5; color: #065f46; }
+        .badge-danger { background-color: #fee2e2; color: #991b1b; }
+
+        label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+            margin-top: 8px;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        select, input[type="text"] {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background-color: #fff;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .weeks-selection-box {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px;
+            margin-top: 4px;
+        }
+
+        .weeks-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            font-size: 12px;
+        }
+
+        .btn-link {
+            background: none;
+            border: none;
+            color: #2563eb;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 4px;
+        }
+
+        .weeks-list {
+            max-height: 110px;
+            overflow-y: auto;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .week-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 11px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .week-chip.active {
+            border-color: #2563eb;
+            background-color: #dbeafe;
+            color: #1e40af;
+            font-weight: 600;
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.2s;
+            width: 100%;
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn:hover { background-color: var(--primary-dark); }
+        .btn:disabled { background-color: #94a3b8; cursor: not-allowed; opacity: 0.7; }
+        .btn-green { background-color: var(--success); }
+        .btn-green:hover { background-color: #047857; }
+        .btn-orange { background-color: var(--warning); }
+        .btn-orange:hover { background-color: #b45309; }
+
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .kpi-row { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        .kpi-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .kpi-val {
+            font-size: 24px;
+            font-weight: 800;
+            color: #0f172a;
+            margin-top: 4px;
+        }
+
+        .kpi-lbl {
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+
+        .results-section {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 16px;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .search-box {
+            max-width: 250px;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+        }
+
+        th {
+            background-color: #f1f5f9;
+            padding: 10px 12px;
+            text-align: left;
+            font-size: 11px;
+            font-weight: 700;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 2px solid var(--border);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 12px;
+            color: #334155;
+            white-space: nowrap;
+        }
+
+        tr:hover { background-color: #f8fafc; }
+
+        .mat-cell {
+            font-weight: 700;
+            font-family: monospace;
+            white-space: pre;
+        }
+
+        .tag-type {
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .type-fabric { background: #dbeafe; color: #1e40af; }
+        .type-lace { background: #fce7f3; color: #9d174d; }
+        .type-gen { background: #f1f5f9; color: #475569; }
+
+        .badge-prio-high { background: #fee2e2; color: #991b1b; padding: 3px 8px; border-radius: 4px; font-weight: 700; }
+        .badge-prio-med { background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 4px; font-weight: 700; }
+        
+        .progress-bar-bg {
+            background: #e2e8f0;
+            border-radius: 6px;
+            height: 12px;
+            width: 90px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+        .progress-bar-fill {
+            background: var(--success);
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-banner">
+        <div>
+            <h1>Material Quality Inspection (QI) Management Suite</h1>
+            <p>Automatic QI Release Generator | Weekly Performance Tracking (MB51 321+/101+) | Aging Inspection Dashboard</p>
+        </div>
+        <div id="dbStatusBadge" class="status-badge" style="background:#e0e7ff; color:#3730a3;">
+            💾 SQLite: Initializing...
+        </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="tab-nav">
+        <button class="tab-btn active" onclick="switchTab('tab1', this)">📊 1. QI Requirement Generator</button>
+        <button class="tab-btn" onclick="switchTab('tab2', this)">📈 2. Weekly Release Tracking</button>
+        <button class="tab-btn" onclick="switchTab('tab3', this)">⏳ 3. Aging / Overdue Dashboard (>7 Days)</button>
+    </div>
+
+    <div id="errorAlert" class="alert-box"></div>
+
+    <!-- ========================================== -->
+    <!-- TAB 1: QI Requirement Generator (Week 1)   -->
+    <!-- ========================================== -->
+    <div id="tab1" class="tab-content active">
+        <div class="grid-3">
+            <!-- Step 1: FR Req -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-num">1</div>
+                    <div class="card-title">Upload FR Req File</div>
+                </div>
+                <div class="upload-area">
+                    <div class="upload-icon">📄</div>
+                    <div class="upload-text">Select or Drag FR Req File</div>
+                    <div class="upload-sub">Supports .xlsx, .xls, .csv</div>
+                    <input type="file" id="frFileInput" accept=".xlsx,.xls,.csv">
+                </div>
+                <div id="frStatus" class="status-badge badge-wait">Waiting for file...</div>
+            </div>
+
+            <!-- Step 2: Select Weeks & Copy -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-num">2</div>
+                    <div class="card-title">Select Weeks & SAP Copy</div>
+                </div>
+
+                <div class="weeks-selection-box">
+                    <div class="weeks-toolbar">
+                        <span id="weeksCountLabel" style="font-weight: 600; color: #475569;">0 weeks selected</span>
+                        <div>
+                            <button type="button" id="btnSelectAllWeeks" class="btn-link" disabled>Select All</button>
+                            <span>|</span>
+                            <button type="button" id="btnClearWeeks" class="btn-link" disabled>Clear</button>
+                        </div>
+                    </div>
+                    <div id="weeksContainer" class="weeks-list">
+                        <span style="color:#94a3b8; font-size:12px; padding:6px;">Upload FR Req first</span>
+                    </div>
+                </div>
+
+                <div id="sapPreviewSection" style="display:none; margin-top:8px;">
+                    <label>📋 SAP Material List (<span id="sapCount">0</span> items):</label>
+                    <textarea id="sapPreviewBox" readonly style="width:100%; height:75px; font-family:monospace; font-size:11px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; padding:6px; resize:vertical; white-space:pre;"></textarea>
+                </div>
+
+                <button id="btnCopySap" class="btn" disabled>📋 Copy Materials for SAP MB52</button>
+            </div>
+
+            <!-- Step 3: MB52 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-num">3</div>
+                    <div class="card-title">Upload MB52 Stock File</div>
+                </div>
+                <div class="upload-area">
+                    <div class="upload-icon">📊</div>
+                    <div class="upload-text">Select or Drag MB52 File</div>
+                    <div class="upload-sub">Supports .xlsx, .xls, .csv</div>
+                    <input type="file" id="mb52FileInput" accept=".xlsx,.xls,.csv" disabled>
+                </div>
+                <div id="mb52Status" class="status-badge badge-wait">Select weeks first</div>
+            </div>
+        </div>
+
+        <!-- Tab 1 Results Table -->
+        <div id="resultsCardTab1" class="results-section" style="display:none;">
+            <div class="results-header">
+                <div>
+                    <h2 style="font-size: 17px; color: #0f172a;">QI Required Release List</h2>
+                    <p style="font-size: 12px; color: #64748b;">Materials where Unrestricted stock is less than total requirement</p>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <input type="text" id="searchTab1" class="search-box" placeholder="🔍 Search material...">
+                    <button id="btnSaveToDb" class="btn btn-orange" style="width: auto; margin-top: 0;">💾 Save Target to Database</button>
+                    <button id="btnExportTab1" class="btn btn-green" style="width: auto; margin-top: 0;">📥 Export to Excel</button>
+                </div>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead id="tblHeadTab1"></thead>
+                    <tbody id="tblBodyTab1"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 2: Weekly Release Performance & Tracking Dashboard   -->
+    <!-- ======================================================== -->
+    <div id="tab2" class="tab-content">
+        <div class="grid-2">
+            <!-- Step 1: Select Baseline Target from SQLite -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-num">1</div>
+                    <div class="card-title">Select Previous Week Target</div>
+                </div>
+                <label for="dbSessionSelect">Saved Targets in Database:</label>
+                <select id="dbSessionSelect">
+                    <option value="">-- No Saved Targets Yet --</option>
+                </select>
+                <div id="sessionInfo" style="margin-top:10px; font-size:12px; color:#475569;">
+                    Select the baseline list sent last week to check pending releases.
+                </div>
+            </div>
+
+            <!-- Step 2: Upload MB51 Movement File -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-num">2</div>
+                    <div class="card-title">Upload This Week's MB51 Movements File</div>
+                </div>
+                <div class="upload-area">
+                    <div class="upload-icon">🚚</div>
+                    <div class="upload-text">Select MB51 File (Excel / CSV)</div>
+                    <div class="upload-sub">Reads 321 (+) QI Releases & 101 (+) New Plant Arrivals</div>
+                    <input type="file" id="tab2Mb51Input" accept=".xlsx,.xls,.csv">
+                </div>
+                <div id="tab2Mb51Status" class="status-badge badge-wait">Waiting for MB51 file...</div>
+            </div>
+        </div>
+
+        <button id="btnRunTab2Analysis" class="btn" style="margin-bottom:20px; font-size:15px;" disabled>
+            ⚡ Check Released (321 +) & Pending Balance
+        </button>
+
+        <!-- KPI Cards -->
+        <div id="tab2KpiRow" class="kpi-row" style="display:none;">
+            <div class="kpi-card">
+                <div class="kpi-lbl">Release Target (To Release)</div>
+                <div class="kpi-val" id="kpiTargetReq">0</div>
+                <div style="font-size:11px; color:#64748b;">(Total Req - Prev. Unrestricted)</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-lbl">Released This Week (321 +)</div>
+                <div class="kpi-val" style="color:var(--success);" id="kpiReleased">0</div>
+                <div style="font-size:11px; color:#64748b;">(Quality Checked & Released)</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-lbl">Release Rate</div>
+                <div class="kpi-val" style="color:var(--primary);" id="kpiReleaseRate">0%</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-lbl">Still Not Released (Pending)</div>
+                <div class="kpi-val" style="color:var(--danger);" id="kpiPending">0</div>
+            </div>
+        </div>
+
+        <!-- Tab 2 Results Table -->
+        <div id="resultsCardTab2" class="results-section" style="display:none;">
+            <div class="results-header">
+                <div>
+                    <h2 style="font-size: 17px; color: #0f172a;">Weekly QI Release Reconciliation (MB51 321+ & 101+)</h2>
+                    <p style="font-size: 12px; color: #64748b;">Compares last week's release target against actual 321 (+) QI releases and checks 101 (+) new arrivals</p>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <input type="text" id="searchTab2" class="search-box" placeholder="🔍 Search material...">
+                    <button id="btnExportTab2" class="btn btn-green" style="width: auto; margin-top: 0;">📥 Export Report</button>
+                </div>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Material</th>
+                            <th>Type</th>
+                            <th>Total Req (Plan)</th>
+                            <th>Prev. Unrestricted</th>
+                            <th>Release Target</th>
+                            <th>Released (321 +)</th>
+                            <th>Still Pending</th>
+                            <th>Progress %</th>
+                            <th>New Arrivals (101 +)</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tblBodyTab2"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 3: Aging / Overdue Inspection Dashboard (> 7 Days)   -->
+    <!-- ======================================================== -->
+    <div id="tab3" class="tab-content">
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-num">1</div>
+                    <div class="card-title">MB52 Stock File (Current Quality Inspection)</div>
+                </div>
+                <div class="upload-area">
+                    <div class="upload-icon">📦</div>
+                    <div class="upload-text">Select Current MB52 File (or reuse from Tab 1)</div>
+                    <div class="upload-sub">Checks materials still remaining in QI stock</div>
+                    <input type="file" id="tab3Mb52Input" accept=".xlsx,.xls,.csv">
+                </div>
+                <div id="tab3Mb52Status" class="status-badge badge-wait">No MB52 file loaded</div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-num">2</div>
+                    <div class="card-title">MB51 Movements File (GR Date / 101 +)</div>
+                </div>
+                <div class="upload-area">
+                    <div class="upload-icon">📅</div>
+                    <div class="upload-text">Select MB51 File (or reuse from Tab 2)</div>
+                    <div class="upload-sub">Reads 101 (+) positive Goods Receipts & GR Dates</div>
+                    <input type="file" id="tab3Mb51Input" accept=".xlsx,.xls,.csv">
+                </div>
+                <div id="tab3Mb51Status" class="status-badge badge-wait">No MB51 file loaded</div>
+            </div>
+        </div>
+
+        <button id="btnRunAgingAnalysis" class="btn btn-orange" style="margin-bottom:20px; font-size:15px;">
+            🔍 Scan for Overdue Inspections (> 7 Days Pending)
+        </button>
+
+        <div id="tab3KpiRow" class="kpi-row" style="display:none;">
+            <div class="kpi-card">
+                <div class="kpi-lbl">Overdue Materials</div>
+                <div class="kpi-val" style="color:var(--danger);" id="kpiOverdueCount">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-lbl">Overdue QI Stock Qty</div>
+                <div class="kpi-val" style="color:var(--warning);" id="kpiOverdueQty">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-lbl">Critical Delayed (>14 Days)</div>
+                <div class="kpi-val" style="color:var(--danger);" id="kpiCriticalCount">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-lbl">Max Waiting Time</div>
+                <div class="kpi-val" id="kpiMaxDays">0 Days</div>
+            </div>
+        </div>
+
+        <!-- Tab 3 Results Table -->
+        <div id="resultsCardTab3" class="results-section" style="display:none;">
+            <div class="results-header">
+                <div>
+                    <h2 style="font-size: 17px; color: #0f172a;">Overdue Quality Inspection Materials (> 7 Days)</h2>
+                    <p style="font-size: 12px; color: #64748b;">Materials with Goods Receipt (101 +) older than 7 days that are still in Quality Inspection</p>
+                </div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <input type="text" id="searchTab3" class="search-box" placeholder="🔍 Search material...">
+                    <button id="btnExportTab3" class="btn btn-green" style="width: auto; margin-top: 0;">📥 Export Aging List</button>
+                </div>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Material</th>
+                            <th>Type</th>
+                            <th>Current QI Stock Qty</th>
+                            <th>GR Date (101 +)</th>
+                            <th>GR Qty (101 +)</th>
+                            <th>Days in Plant</th>
+                            <th>Priority / Alert</th>
+                            <th>Batch / Document</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tblBodyTab3"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // GLOBAL STATE & SQLITE INITIALIZATION
+    // ==========================================
+    let db = null;
+    let SQL = null;
+
+    // Tab 1 Variables
+    let frRawRows = [];
+    let dateHeaders = [];
+    let selectedWeeks = [];
+    let sapMaterialsList = [];
+    let tab1Mb52Map = {};
+    let finalTab1Results = [];
+
+    // Tab 2 Variables (MB51 321+ & 101+ only)
+    let tab2Mb51Loaded = false;
+    let tab2Mb51_321Map = {}; // QI Releases (321 + only): { MAT: totalPositiveQty }
+    let tab2Mb51_101Map = {}; // New arrivals (101 + only): { MAT: totalPositiveQty }
+    let tab2AnalysisResults = [];
+
+    // Tab 3 Variables
+    let tab3Mb52Map = {};     // { MAT: totalQIStock }
+    let tab3Mb51_101List = []; // Array of { material, date, qty, doc, batch } for 101 + only
+    let tab3AgingResults = [];
+
+    // Tab Navigation
+    function switchTab(tabId, btnEl) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        
+        if (btnEl) btnEl.classList.add('active');
+        document.getElementById(tabId).classList.add('active');
+        clearError();
+    }
+
+    function showError(msg) {
+        const el = document.getElementById('errorAlert');
+        el.innerText = '⚠️ Error: ' + msg;
+        el.style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function clearError() {
+        const el = document.getElementById('errorAlert');
+        el.style.display = 'none';
+        el.innerText = '';
+    }
+
+    // Material Code Normalizer (Preserves exact internal spaces!)
+    function cleanCode(code) {
+        if (code === null || code === undefined) return "";
+        return code.toString().replace(/^[\r\n\s]+|[\r\n\s]+$/g, '');
+    }
+
+    // SAP Minus-Aware Number Parser (Handles -500, 500-, (500), commas, spaces)
+    function parseNumber(val) {
+        if (val === null || val === undefined) return 0;
+        let s = val.toString().replace(/,/g, '').replace(/\u00A0/g, '').trim();
+        let isNegative = false;
+
+        if (s.endsWith('-')) {
+            isNegative = true;
+            s = s.slice(0, -1).trim();
+        } else if (s.startsWith('-')) {
+            isNegative = true;
+            s = s.slice(1).trim();
+        } else if (s.startsWith('(') && s.endsWith(')')) {
+            isNegative = true;
+            s = s.slice(1, -1).trim();
+        }
+
+        let num = parseFloat(s);
+        if (isNaN(num)) return 0;
+        return isNegative ? -num : num;
+    }
+
+    function classifyMaterial(code) {
+        if (!code) return null;
+        const c = cleanCode(code).toUpperCase();
+
+        if (c.startsWith('TS') || c.startsWith('TF') || c.startsWith('TY') || c.startsWith('TU') || c.startsWith('FO')) {
+            return { label: 'Fabric', cls: 'type-fabric' };
+        }
+        if (c.startsWith('BA') || c.startsWith('BI') || c.startsWith('BZ')) {
+            return { label: 'Lace', cls: 'type-lace' };
+        }
+        if (c.startsWith('PI')) {
+            return { label: 'Lace fabric', cls: 'type-lace' };
+        }
+        if (c.startsWith('EL')) {
+            return { label: 'Elastic', cls: 'type-fabric' };
+        }
+        if (c.startsWith('N')) {
+            return { label: 'Ribbon/code', cls: 'type-gen' };
+        }
+        return null;
+    }
+
+    function parseAnyDate(val) {
+        if (!val) return null;
+        let s = val.toString().trim();
+        if (/^\d{5}$/.test(s)) {
+            let serial = parseInt(s, 10);
+            let utc_days = Math.floor(serial - 25569);
+            return new Date(utc_days * 86400 * 1000);
+        }
+        let dmy = s.match(/^(\d{1,2})[\.\/-](\d{1,2})[\.\/-](\d{4})$/);
+        if (dmy) {
+            return new Date(parseInt(dmy[3], 10), parseInt(dmy[2], 10) - 1, parseInt(dmy[1], 10));
+        }
+        let parsed = new Date(s);
+        return isNaN(parsed.getTime()) ? null : parsed;
+    }
+
+    function isDateHeader(val) {
+        if (!val) return false;
+        let s = val.toString().trim();
+        let sLower = s.toLowerCase();
+        const ignore = ['material', 'opening', 'stock', 'type', 'unrestricted', 'quality', 'inspection', 'sum', 'total', 'plant', 'storage', 'uom', 'status', 'description', 'vendor', 'batch'];
+        for (let w of ignore) { if (sLower.includes(w)) return false; }
+        if (/^\d{1,2}[\/\.-]\d{1,2}[\/\.-]\d{2,4}$/.test(s) || /^\d{4}[\/\.-]\d{1,2}[\/\.-]\d{1,2}$/.test(s)) return true;
+        if (/^\d{5}$/.test(s) && parseInt(s, 10) >= 35000 && parseInt(s, 10) <= 60000) return true;
+        let parsed = Date.parse(s);
+        return (!isNaN(parsed) && isNaN(s));
+    }
+
+    function formatDateStr(val) {
+        let d = parseAnyDate(val);
+        if (!d) return val ? val.toString().trim() : "";
+        return (d.getMonth() + 1) + '/' + d.getDate() + '/' + d.getFullYear();
+    }
+
+    // ==========================================
+    // SQLITE ENGINE INITIALIZATION
+    // ==========================================
+    async function initSqlite() {
+        try {
+            SQL = await initSqlJs({
+                locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${file}`
+            });
+
+            const savedDbBytes = localStorage.getItem('cmt_sqlite_db');
+            if (savedDbBytes) {
+                const u8 = new Uint8Array(JSON.parse(savedDbBytes));
+                db = new SQL.Database(u8);
+            } else {
+                db = new SQL.Database();
+            }
+
+            db.run(`
+                CREATE TABLE IF NOT EXISTS baseline_sessions (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    session_name TEXT,
+                    created_at TEXT,
+                    selected_weeks TEXT,
+                    total_materials INTEGER
+                );
+                CREATE TABLE IF NOT EXISTS baseline_items (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    session_id INTEGER,
+                    material TEXT,
+                    material_type TEXT,
+                    total_req REAL,
+                    unrestricted REAL,
+                    qi_stock REAL,
+                    week_reqs_json TEXT
+                );
+            `);
+
+            document.getElementById('dbStatusBadge').innerText = "💾 SQLite: Ready (Persistent)";
+            document.getElementById('dbStatusBadge').className = "status-badge badge-ok";
+
+            populateSavedDbSessions();
+        } catch (e) {
+            console.error("SQLite Init Error:", e);
+            document.getElementById('dbStatusBadge').innerText = "💾 SQLite: Memory Mode";
+        }
+    }
+
+    function saveDbToLocalStorage() {
+        if (!db) return;
+        try {
+            const data = db.export();
+            const arr = Array.from(data);
+            localStorage.setItem('cmt_sqlite_db', JSON.stringify(arr));
+        } catch (err) {
+            console.warn("Could not save to LocalStorage:", err);
+        }
+    }
+
+    function populateSavedDbSessions() {
+        if (!db) return;
+        const select = document.getElementById('dbSessionSelect');
+        select.innerHTML = '<option value="">-- Select Saved Baseline Target --</option>';
+
+        try {
+            const res = db.exec("SELECT id, session_name, created_at, selected_weeks, total_materials FROM baseline_sessions ORDER BY id DESC");
+            if (res.length > 0 && res[0].values.length > 0) {
+                res[0].values.forEach(row => {
+                    const id = row[0];
+                    const name = row[1];
+                    const date = row[2];
+                    const count = row[4];
+                    select.innerHTML += `<option value="${id}">${name} (${date}) - ${count} Items</option>`;
+                });
+            }
+        } catch (e) {
+            console.error("Error reading SQLite sessions:", e);
+        }
+    }
+
+    window.addEventListener('DOMContentLoaded', initSqlite);
+
+    // ==========================================
+    // TAB 1: FR REQ & TARGET GENERATION
+    // ==========================================
+    document.getElementById('frFileInput').addEventListener('change', function(e) {
+        clearError();
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+            try {
+                const data = new Uint8Array(evt.target.result);
+                const workbook = XLSX.read(data, { type: 'array', cellDates: true, dense: true });
+                const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                const json = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, dateNF: 'm/d/yyyy' });
+                parseFrJson(json);
+            } catch (err) {
+                showError("Could not parse FR file: " + err.message);
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    function parseFrJson(json) {
+        if (!json || json.length < 2) { showError("FR data is empty."); return; }
+
+        let headerRowIdx = -1;
+        for (let i = 0; i < Math.min(json.length, 15); i++) {
+            if (json[i] && json[i].some(c => c && c.toString().toLowerCase().includes('material'))) {
+                headerRowIdx = i;
+                break;
+            }
+        }
+
+        if (headerRowIdx === -1) { showError("Could not find 'Material' column in FR file."); return; }
+
+        const rawHeaders = json[headerRowIdx].map(h => h ? h.toString().trim() : '');
+        const matIdx = rawHeaders.findIndex(h => h.toLowerCase().includes('material'));
+
+        dateHeaders = [];
+        let dateCols = [];
+
+        rawHeaders.forEach((h, idx) => {
+            if (idx > matIdx && isDateHeader(h)) {
+                let formattedDate = formatDateStr(h);
+                if (!dateHeaders.includes(formattedDate)) dateHeaders.push(formattedDate);
+                dateCols.push({ idx: idx, name: formattedDate });
+            }
+        });
+
+        if (dateHeaders.length === 0) { showError("No valid Date columns found in FR header row."); return; }
+
+        let matMap = new Map();
+        let skippedCount = 0;
+
+        for (let r = headerRowIdx + 1; r < json.length; r++) {
+            const row = json[r];
+            if (!row || !row[matIdx]) continue;
+
+            let rawMat = row[matIdx].toString();
+            let cleanedMat = cleanCode(rawMat);
+            if (!cleanedMat || cleanedMat.toLowerCase() === 'material') continue;
+
+            let typeObj = classifyMaterial(cleanedMat);
+            if (!typeObj) { skippedCount++; continue; }
+
+            let key = cleanedMat.toUpperCase();
+            if (!matMap.has(key)) {
+                matMap.set(key, {
+                    material: cleanedMat,
+                    typeObj: typeObj,
+                    reqs: {}
+                });
+            }
+
+            let item = matMap.get(key);
+            dateCols.forEach(col => {
+                let val = parseNumber(row[col.idx]);
+                item.reqs[col.name] = (item.reqs[col.name] || 0) + val;
+            });
+        }
+
+        frRawRows = Array.from(matMap.values());
+        document.getElementById('frStatus').className = "status-badge badge-ok";
+        document.getElementById('frStatus').innerText = `Loaded ${frRawRows.length} valid materials (${skippedCount} filtered out)`;
+
+        renderWeekCheckboxes();
+    }
+
+    function renderWeekCheckboxes() {
+        const container = document.getElementById('weeksContainer');
+        const btnAll = document.getElementById('btnSelectAllWeeks');
+        const btnClr = document.getElementById('btnClearWeeks');
+
+        container.innerHTML = "";
+        btnAll.disabled = false;
+        btnClr.disabled = false;
+
+        dateHeaders.forEach(d => {
+            const label = document.createElement('label');
+            label.className = "week-chip";
+            label.innerHTML = `<input type="checkbox" value="${d}" class="week-chk"> <span>${d}</span>`;
+            
+            const chk = label.querySelector('input');
+            chk.addEventListener('change', function() {
+                if (chk.checked) label.classList.add('active');
+                else label.classList.remove('active');
+                updateSelectedWeeks();
+            });
+
+            container.appendChild(label);
+        });
+
+        updateSelectedWeeks();
+    }
+
+    document.getElementById('btnSelectAllWeeks').addEventListener('click', function() {
+        document.querySelectorAll('.week-chk').forEach(c => {
+            c.checked = true;
+            c.closest('.week-chip').classList.add('active');
+        });
+        updateSelectedWeeks();
+    });
+
+    document.getElementById('btnClearWeeks').addEventListener('click', function() {
+        document.querySelectorAll('.week-chk').forEach(c => {
+            c.checked = false;
+            c.closest('.week-chip').classList.remove('active');
+        });
+        updateSelectedWeeks();
+    });
+
+    function updateSelectedWeeks() {
+        const checkboxes = document.querySelectorAll('.week-chk:checked');
+        selectedWeeks = Array.from(checkboxes).map(c => c.value);
+
+        document.getElementById('weeksCountLabel').innerText = `${selectedWeeks.length} week(s) selected`;
+
+        const copyBtn = document.getElementById('btnCopySap');
+        const mb52Input = document.getElementById('mb52FileInput');
+        const mb52Status = document.getElementById('mb52Status');
+        const previewSection = document.getElementById('sapPreviewSection');
+        const previewBox = document.getElementById('sapPreviewBox');
+        const sapCount = document.getElementById('sapCount');
+
+        if (selectedWeeks.length > 0) {
+            sapMaterialsList = frRawRows.filter(m => {
+                let totalReq = selectedWeeks.reduce((sum, w) => sum + (m.reqs[w] || 0), 0);
+                return totalReq > 0;
+            });
+
+            const codesText = sapMaterialsList.map(m => m.material).join('\n');
+            previewBox.value = codesText;
+            sapCount.innerText = sapMaterialsList.length;
+            previewSection.style.display = 'block';
+
+            copyBtn.disabled = false;
+            mb52Input.disabled = false;
+            mb52Status.className = "status-badge badge-wait";
+            mb52Status.innerText = `Ready for MB52 (${sapMaterialsList.length} materials needed)`;
+
+            if (Object.keys(tab1Mb52Map).length > 0) calculateTab1Results();
+        } else {
+            sapMaterialsList = [];
+            previewBox.value = "";
+            sapCount.innerText = 0;
+            previewSection.style.display = 'none';
+
+            copyBtn.disabled = true;
+            mb52Input.disabled = true;
+            mb52Status.className = "status-badge badge-wait";
+            mb52Status.innerText = "Select weeks above first";
+            document.getElementById('resultsCardTab1').style.display = 'none';
+        }
+    }
+
+    document.getElementById('btnCopySap').addEventListener('click', function() {
+        const codes = document.getElementById('sapPreviewBox').value;
+        if (!codes) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(codes).then(() => {
+                alert(`✅ ${sapMaterialsList.length} Material Codes copied with exact spacing!`);
+            }).catch(() => { prompt("Copy materials below:", codes); });
+        } else {
+            prompt("Copy materials below:", codes);
+        }
+    });
+
+    // Tab 1 MB52 Upload
+    document.getElementById('mb52FileInput').addEventListener('change', function(e) {
+        clearError();
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+            try {
+                const data = new Uint8Array(evt.target.result);
+                const workbook = XLSX.read(data, { type: 'array', dense: true });
+                const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                const json = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false });
+                parseTab1Mb52(json);
+            } catch (err) {
+                showError("Could not parse MB52 file: " + err.message);
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    function parseTab1Mb52(json) {
+        if (!json || json.length < 2) { showError("MB52 is empty."); return; }
+        let matIdx = -1, unrestrictIdx = -1, qiIdx = -1;
+
+        for (let i = 0; i < Math.min(json.length, 25); i++) {
+            if (!json[i]) continue;
+            let cells = json[i].map(c => c ? c.toString().toLowerCase().trim() : '');
+            cells.forEach((cell, idx) => {
+                if (matIdx === -1 && cell.includes('material')) matIdx = idx;
+                if (unrestrictIdx === -1 && cell.includes('unrestrict')) unrestrictIdx = idx;
+                if (qiIdx === -1 && (cell.includes('quality') || cell.includes('inspection') || cell.includes('insp'))) qiIdx = idx;
+            });
+            if (matIdx !== -1 && unrestrictIdx !== -1) break;
+        }
+
+        if (matIdx === -1 || unrestrictIdx === -1) {
+            showError("MB52 must contain 'Material' and 'Unrestricted' columns.");
+            return;
+        }
+
+        tab1Mb52Map = {};
+        tab3Mb52Map = {};
+
+        for (let r = 0; r < json.length; r++) {
+            const row = json[r];
+            if (!row || !row[matIdx]) continue;
+            let code = cleanCode(row[matIdx]);
+            if (!code || code.toLowerCase().includes('material')) continue;
+
+            let key = code.toUpperCase();
+            let unrestrictVal = parseNumber(row[unrestrictIdx]);
+            let qiVal = qiIdx !== -1 ? parseNumber(row[qiIdx]) : 0;
+
+            if (!tab1Mb52Map[key]) {
+                tab1Mb52Map[key] = { unrestricted: 0, quality: 0 };
+            }
+            tab1Mb52Map[key].unrestricted += unrestrictVal;
+            tab1Mb52Map[key].quality += qiVal;
+
+            tab3Mb52Map[key] = (tab3Mb52Map[key] || 0) + qiVal;
+        }
+
+        document.getElementById('mb52Status').className = "status-badge badge-ok";
+        document.getElementById('mb52Status').innerText = `MB52 Stock Loaded (${Object.keys(tab1Mb52Map).length} items)`;
+
+        if (qiIdx !== -1) {
+            document.getElementById('tab3Mb52Status').className = "status-badge badge-ok";
+            document.getElementById('tab3Mb52Status').innerText = `MB52 Ready from Tab 1 (${Object.keys(tab3Mb52Map).length} items)`;
+        }
+
+        calculateTab1Results();
+    }
+
+    function calculateTab1Results() {
+        if (selectedWeeks.length === 0) return;
+        finalTab1Results = [];
+
+        sapMaterialsList.forEach(m => {
+            let weekReqs = {};
+            let totalReq = 0;
+
+            selectedWeeks.forEach(w => {
+                let r = m.reqs[w] || 0;
+                weekReqs[w] = r;
+                totalReq += r;
+            });
+
+            let key = m.material.toUpperCase();
+            let stock = tab1Mb52Map[key] || { unrestricted: 0, quality: 0 };
+
+            if (stock.unrestricted < totalReq) {
+                finalTab1Results.push({
+                    material: m.material,
+                    type: m.typeObj ? m.typeObj.label : 'General',
+                    typeCls: m.typeObj ? m.typeObj.cls : 'type-gen',
+                    qiStock: stock.quality,
+                    weekReqs: weekReqs,
+                    totalReq: totalReq,
+                    unrestricted: stock.unrestricted
+                });
+            }
+        });
+
+        renderTab1Table(finalTab1Results);
+    }
+
+    function renderTab1Table(list) {
+        const thead = document.getElementById('tblHeadTab1');
+        let headerCols = `<tr>
+            <th>Material</th>
+            <th>Type</th>
+            <th>Quality Inspection</th>`;
+
+        selectedWeeks.forEach(w => {
+            headerCols += `<th>Sum of ${w}</th>`;
+        });
+
+        headerCols += `<th>Total Requirement</th>
+            <th>Unrestricted Stock</th>
+        </tr>`;
+        thead.innerHTML = headerCols;
+
+        const body = document.getElementById('tblBodyTab1');
+        body.innerHTML = "";
+
+        const totalCols = 5 + selectedWeeks.length;
+
+        if (list.length === 0) {
+            body.innerHTML = `<tr><td colspan="${totalCols}" style="text-align:center; padding:24px; color:#059669; font-weight:bold;">🎉 All materials have sufficient Unrestricted stock! No Quality Inspection release required.</td></tr>`;
+        } else {
+            list.forEach(r => {
+                let tr = document.createElement('tr');
+                let weeksCells = selectedWeeks.map(w => {
+                    let val = r.weekReqs[w] || 0;
+                    return `<td>${val > 0 ? val.toLocaleString() : '-'}</td>`;
+                }).join('');
+
+                tr.innerHTML = `
+                    <td class="mat-cell">${r.material}</td>
+                    <td><span class="tag-type ${r.typeCls}">${r.type}</span></td>
+                    <td style="color:#d97706; font-weight:700;">${r.qiStock ? r.qiStock.toLocaleString() : '-'}</td>
+                    ${weeksCells}
+                    <td style="font-weight:700;">${r.totalReq.toLocaleString()}</td>
+                    <td>${r.unrestricted.toLocaleString()}</td>
+                `;
+                body.appendChild(tr);
+            });
+        }
+
+        document.getElementById('resultsCardTab1').style.display = 'block';
+    }
+
+    document.getElementById('searchTab1').addEventListener('input', function(e) {
+        const q = e.target.value.trim().toLowerCase();
+        if (!q) { renderTab1Table(finalTab1Results); return; }
+        const filtered = finalTab1Results.filter(r => r.material.toLowerCase().includes(q) || r.type.toLowerCase().includes(q));
+        renderTab1Table(filtered);
+    });
+
+    // Save Target into SQLite
+    document.getElementById('btnSaveToDb').addEventListener('click', function() {
+        if (!finalTab1Results || finalTab1Results.length === 0) {
+            alert("No results to save!");
+            return;
+        }
+
+        if (!db) {
+            showError("SQLite Database is not ready.");
+            return;
+        }
+
+        const sessionDate = new Date().toISOString().slice(0, 10);
+        const defaultName = `Week Target (${selectedWeeks.slice(0, 2).join(', ')})`;
+        const sessionName = prompt("Enter a Name/Label for this Weekly Baseline Session:", defaultName);
+        if (!sessionName) return;
+
+        try {
+            const weeksStr = selectedWeeks.join(', ');
+            db.run("INSERT INTO baseline_sessions (session_name, created_at, selected_weeks, total_materials) VALUES (?, ?, ?, ?)",
+                [sessionName, sessionDate, weeksStr, finalTab1Results.length]);
+
+            const res = db.exec("SELECT last_insert_rowid()");
+            const sessionId = res[0].values[0][0];
+
+            finalTab1Results.forEach(item => {
+                db.run(`INSERT INTO baseline_items (session_id, material, material_type, total_req, unrestricted, qi_stock, week_reqs_json)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)`,
+                    [sessionId, item.material, item.type, item.totalReq, item.unrestricted, item.qiStock, JSON.stringify(item.weekReqs)]
+                );
+            });
+
+            saveDbToLocalStorage();
+            populateSavedDbSessions();
+
+            alert(`✅ Successfully saved ${finalTab1Results.length} materials into SQLite Database as [${sessionName}]! This target is now ready for Tab 2 Tracking.`);
+        } catch (err) {
+            showError("Failed to save to SQLite: " + err.message);
+        }
+    });
+
+    document.getElementById('btnExportTab1').addEventListener('click', function() {
+        if (!finalTab1Results || finalTab1Results.length === 0) return;
+        let exportRows = finalTab1Results.map(r => {
+            let row = { "Material": r.material, "Type": r.type, "Quality Inspection": r.qiStock > 0 ? r.qiStock : "-" };
+            selectedWeeks.forEach(w => {
+                let v = r.weekReqs[w] || 0;
+                row["Sum of " + w] = v > 0 ? v : "-";
+            });
+            row["Total Requirement"] = r.totalReq;
+            row["Unrestricted Stock"] = r.unrestricted;
+            return row;
+        });
+
+        let ws = XLSX.utils.json_to_sheet(exportRows);
+        let wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "QI Target List");
+        XLSX.writeFile(wb, `QI_Target_List_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    });
+
+    // ========================================================
+    // TAB 2: WEEKLY RELEASE TRACKING (MB51 321+ & 101+ ONLY)
+    // ========================================================
+    document.getElementById('dbSessionSelect').addEventListener('change', function(e) {
+        const sessionId = e.target.value;
+        const info = document.getElementById('sessionInfo');
+        if (!sessionId) {
+            info.innerText = "Select the baseline list sent last week to check pending releases.";
+            checkTab2Ready();
+            return;
+        }
+
+        try {
+            const res = db.exec("SELECT session_name, created_at, selected_weeks, total_materials FROM baseline_sessions WHERE id = " + sessionId);
+            if (res.length > 0 && res[0].values.length > 0) {
+                const row = res[0].values[0];
+                info.innerHTML = `<strong>Selected Target:</strong> ${row[0]} | <strong>Created:</strong> ${row[1]} | <strong>Materials:</strong> ${row[3]} items`;
+            }
+        } catch (err) {
+            console.error(err);
+        }
+        checkTab2Ready();
+    });
+
+    // Tab 2 MB51 Movements Upload (Reads 321 + and 101 + ONLY)
+    document.getElementById('tab2Mb51Input').addEventListener('change', function(e) {
+        clearError();
+        const file = e.target.files[0];
+        if (!file) return;
+
+        document.getElementById('tab2Mb51Status').className = "status-badge badge-wait";
+        document.getElementById('tab2Mb51Status').innerText = "Processing MB51 file...";
+
+        setTimeout(() => {
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const workbook = XLSX.read(data, { type: 'array', dense: true, cellDates: true });
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const json = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false });
+
+                    parseMb51(json);
+                } catch (err) {
+                    showError("MB51 Parse Error: " + err.message);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }, 50);
+    });
+
+    function parseMb51(json) {
+        if (!json || json.length < 2) { showError("MB51 is empty."); return; }
+
+        let matIdx = -1, mvtIdx = -1, dateIdx = -1, qtyIdx = -1, docIdx = -1, batchIdx = -1;
+
+        for (let i = 0; i < Math.min(json.length, 30); i++) {
+            if (!json[i]) continue;
+            let cells = json[i].map(c => c ? c.toString().toLowerCase().trim() : '');
+
+            cells.forEach((cell, idx) => {
+                if (matIdx === -1 && cell.includes('material') && !cell.includes('doc')) matIdx = idx;
+                if (mvtIdx === -1 && (cell.includes('movement type') || cell === 'mvt' || cell.includes('bwart'))) mvtIdx = idx;
+                if (dateIdx === -1 && (cell.includes('posting date') || cell.includes('entry date') || cell.includes('doc. date'))) dateIdx = idx;
+                if (qtyIdx === -1 && (cell.includes('qty') || cell.includes('quantity'))) qtyIdx = idx;
+                if (docIdx === -1 && cell.includes('material doc')) docIdx = idx;
+                if (batchIdx === -1 && cell.includes('batch')) batchIdx = idx;
+            });
+
+            if (matIdx !== -1 && mvtIdx !== -1 && qtyIdx !== -1) break;
+        }
+
+        if (matIdx === -1 || mvtIdx === -1 || qtyIdx === -1) {
+            showError("MB51 must have 'Material', 'Movement Type', and 'Quantity' columns.");
+            return;
+        }
+
+        tab2Mb51_321Map = {};
+        tab2Mb51_101Map = {};
+        tab3Mb51_101List = [];
+
+        let count321 = 0;
+        let count101 = 0;
+
+        for (let r = 0; r < json.length; r++) {
+            const row = json[r];
+            if (!row || !row[matIdx]) continue;
+
+            let code = cleanCode(row[matIdx]);
+            if (!code || code.toLowerCase().includes('material')) continue;
+
+            let mvt = row[mvtIdx] ? row[mvtIdx].toString().trim() : '';
+            let rawQty = parseNumber(row[qtyIdx]);
+            let dateVal = dateIdx !== -1 ? parseAnyDate(row[dateIdx]) : null;
+            let key = code.toUpperCase();
+
+            // Movement 321 (+ only): Quality Inspection to Unrestricted release
+            if ((mvt === '321' || mvt.startsWith('321')) && rawQty > 0) {
+                tab2Mb51_321Map[key] = (tab2Mb51_321Map[key] || 0) + rawQty;
+                count321++;
+            }
+
+            // Movement 101 (+ only): New Goods Receipt (GRN) into plant
+            if ((mvt === '101' || mvt.startsWith('101')) && rawQty > 0) {
+                tab2Mb51_101Map[key] = (tab2Mb51_101Map[key] || 0) + rawQty;
+
+                tab3Mb51_101List.push({
+                    material: code,
+                    date: dateVal,
+                    qty: rawQty,
+                    doc: docIdx !== -1 && row[docIdx] ? row[docIdx].toString() : '-',
+                    batch: batchIdx !== -1 && row[batchIdx] ? row[batchIdx].toString() : '-'
+                });
+                count101++;
+            }
+        }
+
+        tab2Mb51Loaded = true;
+
+        document.getElementById('tab2Mb51Status').className = "status-badge badge-ok";
+        document.getElementById('tab2Mb51Status').innerText = `MB51 Loaded (${count321} x 321+ Releases | ${count101} x 101+ Arrivals)`;
+
+        document.getElementById('tab3Mb51Status').className = "status-badge badge-ok";
+        document.getElementById('tab3Mb51Status').innerText = `MB51 Ready (${count101} x 101+ GRN records)`;
+
+        checkTab2Ready();
+    }
+
+    function checkTab2Ready() {
+        const sessionId = document.getElementById('dbSessionSelect').value;
+        const btn = document.getElementById('btnRunTab2Analysis');
+        btn.disabled = !(sessionId && tab2Mb51Loaded);
+    }
+
+    // Run Tab 2 Performance Calculation
+    document.getElementById('btnRunTab2Analysis').addEventListener('click', function() {
+        clearError();
+        const sessionId = document.getElementById('dbSessionSelect').value;
+        if (!sessionId) return;
+
+        tab2AnalysisResults = [];
+
+        try {
+            const res = db.exec(`SELECT material, material_type, total_req, unrestricted FROM baseline_items WHERE session_id = ${sessionId}`);
+            if (res.length === 0 || res[0].values.length === 0) {
+                showError("No items found for this baseline session.");
+                return;
+            }
+
+            let totalReleaseTarget = 0;
+            let totalReleased321 = 0;
+            let totalPending = 0;
+
+            res[0].values.forEach(row => {
+                let mat = row[0];
+                let type = row[1];
+                let totalReq = parseNumber(row[2]);
+                let prevUnrestricted = parseNumber(row[3]);
+                let key = mat.toUpperCase();
+
+                // How much actually needed to be released from QI last week
+                let releaseTarget = Math.max(0, totalReq - prevUnrestricted);
+
+                // Actual released this week from MB51 321 (+)
+                let released321 = tab2Mb51_321Map[key] || 0;
+
+                // New plant arrivals this week from MB51 101 (+)
+                let newGr101Qty = tab2Mb51_101Map[key] || 0;
+
+                // Still pending release
+                let pendingBalance = Math.max(0, releaseTarget - released321);
+                let progressPct = releaseTarget > 0 ? Math.min(100, Math.round((released321 / releaseTarget) * 100)) : 100;
+
+                totalReleaseTarget += releaseTarget;
+                totalReleased321 += released321;
+                totalPending += pendingBalance;
+
+                let status = "Not Released";
+                let statusColor = "#dc2626";
+                if (progressPct >= 100) {
+                    status = "Completed";
+                    statusColor = "#059669";
+                } else if (released321 > 0) {
+                    status = "Partial Release";
+                    statusColor = "#d97706";
+                }
+
+                tab2AnalysisResults.push({
+                    material: mat,
+                    type: type,
+                    totalReq: totalReq,
+                    prevUnrestricted: prevUnrestricted,
+                    releaseTarget: releaseTarget,
+                    released321: released321,
+                    pendingBalance: pendingBalance,
+                    progressPct: progressPct,
+                    newGr101Qty: newGr101Qty,
+                    status: status,
+                    statusColor: statusColor
+                });
+            });
+
+            // Update KPIs
+            document.getElementById('kpiTargetReq').innerText = totalReleaseTarget.toLocaleString();
+            document.getElementById('kpiReleased').innerText = totalReleased321.toLocaleString();
+            document.getElementById('kpiPending').innerText = totalPending.toLocaleString();
+            let overallPct = totalReleaseTarget > 0 ? Math.round((totalReleased321 / totalReleaseTarget) * 100) : 0;
+            document.getElementById('kpiReleaseRate').innerText = overallPct + "%";
+
+            document.getElementById('tab2KpiRow').style.display = "grid";
+            renderTab2Table(tab2AnalysisResults);
+
+        } catch (err) {
+            showError("Analysis Failed: " + err.message);
+        }
+    });
+
+    function renderTab2Table(list) {
+        const body = document.getElementById('tblBodyTab2');
+        body.innerHTML = "";
+
+        if (list.length === 0) {
+            body.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:20px;">No results to display.</td></tr>`;
+        } else {
+            list.forEach(r => {
+                let tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="mat-cell">${r.material}</td>
+                    <td>${r.type}</td>
+                    <td>${r.totalReq.toLocaleString()}</td>
+                    <td>${r.prevUnrestricted.toLocaleString()}</td>
+                    <td style="font-weight:700;">${r.releaseTarget.toLocaleString()}</td>
+                    <td style="font-weight:700; color:#059669;">${r.released321.toLocaleString()}</td>
+                    <td style="font-weight:700; color:${r.pendingBalance > 0 ? '#dc2626' : '#64748b'};">${r.pendingBalance.toLocaleString()}</td>
+                    <td>
+                        <span class="progress-bar-bg"><span class="progress-bar-fill" style="width:${r.progressPct}%;"></span></span>
+                        <span>${r.progressPct}%</span>
+                    </td>
+                    <td style="color:#2563eb; font-weight:600;">${r.newGr101Qty > 0 ? '+' + r.newGr101Qty.toLocaleString() : '-'}</td>
+                    <td><span style="font-weight:700; color:${r.statusColor};">${r.status}</span></td>
+                `;
+                body.appendChild(tr);
+            });
+        }
+
+        document.getElementById('resultsCardTab2').style.display = 'block';
+    }
+
+    document.getElementById('searchTab2').addEventListener('input', function(e) {
+        const q = e.target.value.trim().toLowerCase();
+        if (!q) { renderTab2Table(tab2AnalysisResults); return; }
+        const filtered = tab2AnalysisResults.filter(r => r.material.toLowerCase().includes(q) || r.type.toLowerCase().includes(q));
+        renderTab2Table(filtered);
+    });
+
+    document.getElementById('btnExportTab2').addEventListener('click', function() {
+        if (!tab2AnalysisResults || tab2AnalysisResults.length === 0) return;
+        let exportRows = tab2AnalysisResults.map(r => ({
+            "Material": r.material,
+            "Type": r.type,
+            "Total Req (Plan)": r.totalReq,
+            "Prev. Unrestricted": r.prevUnrestricted,
+            "Release Target": r.releaseTarget,
+            "Released (321 +)": r.released321,
+            "Still Pending": r.pendingBalance,
+            "Release Rate %": r.progressPct + "%",
+            "New Arrivals (101 +)": r.newGr101Qty,
+            "Status": r.status
+        }));
+
+        let ws = XLSX.utils.json_to_sheet(exportRows);
+        let wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Release Tracking");
+        XLSX.writeFile(wb, `Weekly_Release_Tracking_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    });
+
+    // ========================================================
+    // TAB 3: AGING / OVERDUE INSPECTION DASHBOARD (> 7 DAYS)
+    // ========================================================
+    document.getElementById('tab3Mb52Input').addEventListener('change', function(e) {
+        clearError();
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+            try {
+                const data = new Uint8Array(evt.target.result);
+                const workbook = XLSX.read(data, { type: 'array', dense: true });
+                const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                const json = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false });
+
+                let matIdx = -1, qiIdx = -1;
+                for (let i = 0; i < Math.min(json.length, 25); i++) {
+                    if (!json[i]) continue;
+                    let cells = json[i].map(c => c ? c.toString().toLowerCase().trim() : '');
+                    cells.forEach((cell, idx) => {
+                        if (matIdx === -1 && cell.includes('material')) matIdx = idx;
+                        if (qiIdx === -1 && (cell.includes('quality') || cell.includes('inspection') || cell.includes('insp'))) qiIdx = idx;
+                    });
+                    if (matIdx !== -1 && qiIdx !== -1) break;
+                }
+
+                if (matIdx === -1 || qiIdx === -1) {
+                    showError("MB52 must contain 'Material' and 'Quality Inspection' columns.");
+                    return;
+                }
+
+                tab3Mb52Map = {};
+                for (let r = 0; r < json.length; r++) {
+                    const row = json[r];
+                    if (!row || !row[matIdx]) continue;
+                    let code = cleanCode(row[matIdx]);
+                    if (!code || code.toLowerCase().includes('material')) continue;
+
+                    let key = code.toUpperCase();
+                    let qiVal = parseNumber(row[qiIdx]);
+                    tab3Mb52Map[key] = (tab3Mb52Map[key] || 0) + qiVal;
+                }
+
+                document.getElementById('tab3Mb52Status').className = "status-badge badge-ok";
+                document.getElementById('tab3Mb52Status').innerText = `MB52 Loaded (${Object.keys(tab3Mb52Map).length} items)`;
+            } catch (err) {
+                showError("Tab 3 MB52 Error: " + err.message);
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    document.getElementById('tab3Mb51Input').addEventListener('change', function(e) {
+        clearError();
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+            try {
+                const data = new Uint8Array(evt.target.result);
+                const workbook = XLSX.read(data, { type: 'array', dense: true, cellDates: true });
+                const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                const json = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false });
+                parseMb51(json);
+            } catch (err) {
+                showError("Tab 3 MB51 Error: " + err.message);
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    document.getElementById('btnRunAgingAnalysis').addEventListener('click', function() {
+        clearError();
+
+        if (Object.keys(tab3Mb52Map).length === 0) {
+            showError("Please upload MB52 file with Quality Inspection stock first (in Tab 1 or Tab 3).");
+            return;
+        }
+
+        if (tab3Mb51_101List.length === 0) {
+            showError("Please upload MB51 Movement file containing positive Movement 101 (+) GRN records.");
+            return;
+        }
+
+        tab3AgingResults = [];
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        // Group 101 (+) GR records by Material and find earliest GR date
+        let grMap = new Map();
+        tab3Mb51_101List.forEach(gr => {
+            if (!gr.date) return;
+            let key = gr.material.toUpperCase();
+            if (!grMap.has(key)) {
+                grMap.set(key, { ...gr });
+            } else {
+                let existing = grMap.get(key);
+                if (gr.date < existing.date) {
+                    grMap.set(key, { ...gr, qty: existing.qty + gr.qty });
+                } else {
+                    existing.qty += gr.qty;
+                }
+            }
+        });
+
+        let overdueCount = 0;
+        let totalOverdueQty = 0;
+        let criticalCount = 0;
+        let maxDays = 0;
+
+        grMap.forEach((gr, key) => {
+            let qiStock = tab3Mb52Map[key] || 0;
+
+            // Condition: Still in QI Stock > 0
+            if (qiStock > 0 && gr.date) {
+                let grMidnight = new Date(gr.date.getFullYear(), gr.date.getMonth(), gr.date.getDate());
+                let diffTime = today - grMidnight;
+                let daysInPlant = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+                // > 7 Days Check
+                if (daysInPlant > 7) {
+                    overdueCount++;
+                    totalOverdueQty += qiStock;
+                    if (daysInPlant > 14) criticalCount++;
+                    if (daysInPlant > maxDays) maxDays = daysInPlant;
+
+                    let typeObj = classifyMaterial(gr.material);
+
+                    tab3AgingResults.push({
+                        material: gr.material,
+                        type: typeObj ? typeObj.label : 'General',
+                        typeCls: typeObj ? typeObj.cls : 'type-gen',
+                        qiStock: qiStock,
+                        grDateStr: formatDateStr(gr.date),
+                        grQty: gr.qty,
+                        daysInPlant: daysInPlant,
+                        priority: daysInPlant > 14 ? 'High' : 'Medium',
+                        batchDoc: `${gr.batch} / ${gr.doc}`
+                    });
+                }
+            }
+        });
+
+        tab3AgingResults.sort((a, b) => b.daysInPlant - a.daysInPlant);
+
+        // Update KPIs
+        document.getElementById('kpiOverdueCount').innerText = overdueCount;
+        document.getElementById('kpiOverdueQty').innerText = totalOverdueQty.toLocaleString();
+        document.getElementById('kpiCriticalCount').innerText = criticalCount;
+        document.getElementById('kpiMaxDays').innerText = maxDays + " Days";
+
+        document.getElementById('tab3KpiRow').style.display = "grid";
+        renderTab3Table(tab3AgingResults);
+    });
+
+    function renderTab3Table(list) {
+        const body = document.getElementById('tblBodyTab3');
+        body.innerHTML = "";
+
+        if (list.length === 0) {
+            body.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:24px; color:#059669; font-weight:bold;">🎉 Great news! No materials are overdue (> 7 days) in Quality Inspection.</td></tr>`;
+        } else {
+            list.forEach(r => {
+                let badgeClass = r.priority === 'High' ? 'badge-prio-high' : 'badge-prio-med';
+                let tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="mat-cell">${r.material}</td>
+                    <td><span class="tag-type ${r.typeCls}">${r.type}</span></td>
+                    <td style="font-weight:700; color:#d97706;">${r.qiStock.toLocaleString()}</td>
+                    <td>${r.grDateStr}</td>
+                    <td>${r.grQty.toLocaleString()}</td>
+                    <td style="font-weight:800; color:#dc2626;">${r.daysInPlant} Days</td>
+                    <td><span class="${badgeClass}">${r.priority} (> ${r.priority === 'High' ? '14' : '7'} Days)</span></td>
+                    <td style="color:#64748b; font-size:11px;">${r.batchDoc}</td>
+                `;
+                body.appendChild(tr);
+            });
+        }
+
+        document.getElementById('resultsCardTab3').style.display = "block";
+    }
+
+    document.getElementById('searchTab3').addEventListener('input', function(e) {
+        const q = e.target.value.trim().toLowerCase();
+        if (!q) { renderTab3Table(tab3AgingResults); return; }
+        const filtered = tab3AgingResults.filter(r => r.material.toLowerCase().includes(q) || r.type.toLowerCase().includes(q));
+        renderTab3Table(filtered);
+    });
+
+    document.getElementById('btnExportTab3').addEventListener('click', function() {
+        if (!tab3AgingResults || tab3AgingResults.length === 0) return;
+        let exportRows = tab3AgingResults.map(r => ({
+            "Material": r.material,
+            "Type": r.type,
+            "Current QI Stock Qty": r.qiStock,
+            "GR Date (101 +)": r.grDateStr,
+            "GR Qty (101 +)": r.grQty,
+            "Days in Plant": r.daysInPlant,
+            "Priority": r.priority,
+            "Batch / Document": r.batchDoc
+        }));
+
+        let ws = XLSX.utils.json_to_sheet(exportRows);
+        let wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Overdue QI List");
+        XLSX.writeFile(wb, `Overdue_QI_List_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    });
+</script>
+
+</body>
+</html>
